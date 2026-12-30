@@ -1,0 +1,23 @@
+#!/usr/bin/env bash
+# Checks the GitHub workflows with actionlint and zizmor, and the shell scripts of this repository
+# with ShellCheck, which actionlint also gives the scripts in the workflows.
+set -euo pipefail
+cd "$(dirname "${BASH_SOURCE[0]}")/.."
+if [ "$(uname -sm)" != "Linux x86_64" ]; then
+  echo "the workflows are only checked on Linux on x86-64"
+  exit
+fi
+[ -x .tools/bin/zizmor ] || scripts/setup
+root=$PWD
+work=$(mktemp -d)
+trap 'rm -r "$work"' EXIT
+# actionlint 1.7.12 doesn't know two newer things in GitHub's documentation. One is `queue`. The other
+# is `$/`, which names a file of this repository as `./` does, so it gets a copy with that.
+mkdir "$work/.git"
+cp -R .github "$work"
+sed -i 's#uses: \$/#uses: ./#' "$work"/.github/workflows/*.yml
+(cd "$work" && "$root/.tools/bin/actionlint" -shellcheck "$root/.tools/bin/shellcheck" \
+  -ignore 'unexpected key "queue" for "concurrency" section')
+.tools/bin/zizmor --quiet --offline --persona pedantic .github
+grep --recursive --files-with-matches --null '^#!/usr/bin/env bash' scripts | xargs -0 .tools/bin/shellcheck
+echo "the workflows and scripts are fine"

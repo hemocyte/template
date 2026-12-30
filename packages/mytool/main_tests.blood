@@ -1,0 +1,11 @@
+namespace mytool
+
+test "it says its version" {
+    assert answer(["--version"]) == Answer { text: "Mytool ${VERSION}\n", mistake: false }
+}
+
+test "anything else is a mistake" {
+    assert answer([]).mistake
+    assert answer(["--verison"]).mistake
+    assert answer(["--version", "--help"]).mistake
+}

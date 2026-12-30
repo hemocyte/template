@@ -1,0 +1,27 @@
+#!/usr/bin/env python3
+"""Checks that every file with the version has the same one.
+
+    scripts/check-version          fails if they differ
+    scripts/check-version v0.1.0   also if they aren't this one
+"""
+import json, pathlib, re, sys
+
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+places = []
+# release-please only changes a line with this comment. Without a version, Blood takes 0.1.0.
+for path in [ROOT / "packages/mytool/main.blood", *sorted(ROOT.glob("packages/*/package.blood"))]:
+    found = re.search(r'"(\d+\.\d+\.\d+)" // x-release-please-version$', path.read_text(), re.MULTILINE)
+    places.append((path, found and found[1]))
+# And every version in such a block of the README.
+readme = ROOT / "README.md"
+for block in re.findall(r"(?s)x-release-please-start-version -->(.*?)<!-- x-release-please-end", readme.read_text()):
+    places += [(readme, version) for version in re.findall(r"\d+\.\d+\.\d+", block)]
+# This has the last release, so it's empty before the first.
+manifest = ROOT / ".release-please-manifest.json"
+if released := json.loads(manifest.read_text()).get("."):
+    places.append((manifest, released))
+
+wanted = sys.argv[1].removeprefix("v") if len(sys.argv) > 1 else places[0][1]
+wrong = [f"{path.relative_to(ROOT)} has {version or 'no version'}, not {wanted}" for path, version in places if version is None or version != wanted]
+print(*wrong or [f"{len(places)} places have the version {wanted}"], sep="\n")
+sys.exit(1 if wrong else 0)

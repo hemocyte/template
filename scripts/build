@@ -1,0 +1,16 @@
+#!/usr/bin/env bash
+# Builds the program into build/mytool, which is also what a release has. On Linux it's static, so it runs on
+# any distribution, and it runs on processors without AVX2.
+set -euo pipefail
+cd "$(dirname "${BASH_SOURCE[0]}")/.."
+PATH=$PATH:$HOME/.blood/bin
+mkdir -p build
+if [ "$(uname -s)" = Linux ]; then
+  export BLOOD_CPU=generic BLOOD_CC=$PWD/scripts/lib/link-static
+fi
+# The linker warns about `dlopen` in a static program, which is fine. So the output only shows after a failure.
+if ! blood build packages/mytool --release -o build/mytool > build/log.txt 2>&1; then
+  cat build/log.txt >&2
+  exit 1
+fi
+echo "built build/mytool"

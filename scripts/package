@@ -1,0 +1,28 @@
+#!/usr/bin/env bash
+# Puts the program from scripts/build into the archive for a release, such as dist/mytool-0.1.0-linux-x64.tar.gz.
+set -euo pipefail
+cd "$(dirname "${BASH_SOURCE[0]}")/.."
+PATH=$PATH:$HOME/.blood/bin
+case "$(uname -sm)" in
+  "Linux x86_64") platform=linux-x64 ;;
+  "Linux aarch64") platform=linux-arm64 ;;
+  "Darwin arm64") platform=macos-arm64 ;;
+  *) echo "package: there are no releases for $(uname -sm)" >&2; exit 1 ;;
+esac
+if [ "$(uname -s)" = Linux ] && [[ "$(readelf --program-headers --wide build/mytool)" == *INTERP* ]]; then
+  echo "package: build/mytool isn't static, so it wouldn't run on every Linux" >&2
+  exit 1
+fi
+said=$(build/mytool --version)
+name=mytool-${said##* }-$platform
+work=$(mktemp -d)
+trap 'rm -r "$work"' EXIT
+mkdir -p "$work/$name/licenses" dist
+cp build/mytool LICENSE README.md "$work/$name"
+# The program contains parts of Blood, so these come from the version that built it.
+blood=$(dirname "$(python3 -c 'import os, sys; print(os.path.realpath(sys.argv[1]))' "$(command -v blood)")")
+cp "$blood/LICENSE" "$blood/THIRD-PARTY-NOTICES.md" "$blood/UNICODE-LICENSE.txt" "$work/$name/licenses"
+# Otherwise macOS may add files of its own.
+export COPYFILE_DISABLE=1
+tar -czf "dist/$name.tar.gz" -C "$work" "$name"
+echo "dist/$name.tar.gz"

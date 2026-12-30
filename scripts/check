@@ -1,0 +1,12 @@
+#!/usr/bin/env bash
+# Runs every check. CI runs this too, on each platform.
+set -euo pipefail
+cd "$(dirname "${BASH_SOURCE[0]}")/.."
+PATH=$PATH:$HOME/.blood/bin
+scripts/check-version
+blood check
+blood lint
+blood test
+scripts/build
+scripts/package
+scripts/check-workflows

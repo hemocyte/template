@@ -1,0 +1,22 @@
+#!/usr/bin/env python3
+"""Turns a copy of the template into a project of its own. Run it once, and it removes itself.
+
+    scripts/rename lumbricus "Finds mistakes in soil"
+"""
+import pathlib, re, subprocess, sys
+
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+if len(sys.argv) != 3 or not re.fullmatch(r"[a-z][a-z0-9_]*", sys.argv[1]):
+    sys.exit(f"{__doc__}\nThe name has only small letters, digits and _, because it's also the name of a package in Blood.")
+name, about = sys.argv[1], sys.argv[2].strip().rstrip(".")
+files = subprocess.run(["git", "ls-files", "-z", "--cached", "--others", "--exclude-standard"], cwd=ROOT, check=True, capture_output=True, text=True).stdout
+for path in (ROOT / x for x in files.split("\0") if x):
+    text = path.read_text()
+    # The part of the README that explains the template.
+    new = re.sub(r"(?s)<!-- template -->.*?<!-- /template -->\n+", "", text)
+    new = new.replace("What the program does", about).replace("mytool", name).replace("Mytool", name.capitalize())
+    if new != text:
+        path.write_text(new)
+(ROOT / "packages/mytool").rename(ROOT / "packages" / name)
+pathlib.Path(__file__).unlink()
+print(f"This is {name} now. Run scripts/check, and look through README.md and AGENTS.md.")

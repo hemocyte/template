@@ -1,0 +1,7 @@
+#!/usr/bin/env bash
+# Links a static program for Blood, which calls this instead of clang. scripts/build uses it.
+options=()
+for option in "$@"; do
+    [ "$option" = -pie ] || options+=("$option")
+done
+exec clang -static-pie "${options[@]}"

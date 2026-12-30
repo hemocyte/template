@@ -1,0 +1,74 @@
+name: CI
+
+on:
+  pull_request:
+    # `edited` is for the title.
+    types: [opened, synchronize, reopened, edited]
+  push:
+    branches: [main]
+
+permissions: {}
+
+defaults:
+  run:
+    # Unlike the default, this fails when any command in a pipe does.
+    shell: bash
+
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  check:
+    name: Check on ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [ubuntu-24.04, ubuntu-24.04-arm, macos-15]
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: hemocyte/.github/actions/setup-blood@cc2cb65e98fed5b21918f3de70d66fed0cfc5761 # main
+        with:
+          cache: 'true'
+      - run: scripts/check
+
+  # The title becomes the commit on main, which release-please reads.
+  title:
+    name: Title of the pull request
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions: {}
+    steps:
+      - uses: hemocyte/.github/actions/check-title@cc2cb65e98fed5b21918f3de70d66fed0cfc5761 # main
+
+  # The only check that main requires. A job that was skipped counts as passed on GitHub, so this
+  # says which ones may be skipped.
+  passed:
+    name: CI passed
+    if: always()
+    needs: [check, title]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions: {}
+    steps:
+      - env:
+          RESULTS: ${{ toJSON(needs) }}
+          PULL_REQUEST: ${{ github.event_name == 'pull_request' }}
+        run: |
+          status=0
+          expect() { # job, whether it had to run
+            result=$(jq --raw-output --arg job "$1" '.[$job].result' <<< "$RESULTS")
+            if [ "$2" = true ]; then wanted=success; else wanted=skipped; fi
+            echo "$1: $result, should be $wanted"
+            if [ "$result" != "$wanted" ]; then status=1; fi
+          }
+          expect check true
+          expect title "$PULL_REQUEST"
+          exit "$status"
