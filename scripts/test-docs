@@ -1,0 +1,46 @@
+#!/usr/bin/env python3
+"""Compares the README and the pages in docs/site with what build/mytool does: the options, the examples and the exit
+statuses. Add each new list and example here."""
+import os, pathlib, re, subprocess, sys
+
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+ENV = {**os.environ, "PATH": f"{ROOT / 'build'}:{os.environ['PATH']}"}
+failed = 0
+
+
+def expect(name, documented, real):
+    global failed
+    if documented != real:
+        failed += 1
+        print(f"failed: {name}\n  the documentation: {documented!r}\n  the program:       {real!r}")
+
+
+def run(*command, out=subprocess.PIPE):
+    done = subprocess.run(command, env=ENV, stdout=out, stderr=subprocess.PIPE, text=True)
+    return done.returncode, done.stdout
+
+
+def first_cells(page):
+    """The first cell of each line in the tables, without the heading."""
+    text = (ROOT / "docs/site" / page).read_text()
+    return [line.split("|")[1].strip() for table in re.findall(r"(?m)^\| -+.*\n((?:\|.*\n)+)", text) for line in table.splitlines()]
+
+
+options = re.findall(r"(?<=`)--?[\w-]+", " ".join(first_cells("options.md")))
+expect("the options", sorted(options), sorted(re.findall(r"--?[a-z][\w-]*", run("mytool", "--help")[1])))
+
+# Each example is a command after `$`, with what it prints below.
+for page in ROOT / "README.md", *sorted((ROOT / "docs/site").glob("*.md*")):
+    for command, output in re.findall(r"(?m)^```console\n\$ (.*)\n((?:(?!```).*\n)*)```", page.read_text()):
+        expect(f"`{command}` in {page.name}", output, run("bash", "-c", command)[1])
+
+statuses = {0: run("mytool", "--version")[0], 2: run("mytool", "--nonsense")[0]}
+if os.path.exists("/dev/full"):  # Only Linux has it.
+    with open("/dev/full", "w") as full:
+        statuses[1] = run("mytool", "--version", out=full)[0]
+for wanted, status in statuses.items():
+    expect(f"the exit status {wanted}", wanted, status)
+expect("the list of exit statuses", first_cells("exit-status.md"), ["0", "1", "2"])
+
+print(f"{failed} parts of the documentation differ from the program" if failed else "the documentation says what the program does")
+sys.exit(1 if failed else 0)

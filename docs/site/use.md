@@ -1,17 +1,14 @@
 ---
 title: Use
-description: The options of Mytool and its exit status.
+description: How to run Mytool.
 ---
 
-| Option | What it does |
-| --- | --- |
-| `--help` | Shows the options |
-| `--version` | Prints the version |
+This prints the version:
 
-## Exit status
+```console
+$ mytool --version
+Mytool 0.1.0
+```
 
-| Exit status | Meaning |
-| ---: | --- |
-| 0 | It worked |
-| 1 | The output couldn't be written |
-| 2 | The command line isn't right |
+[Options](options.md) has everything that Mytool can do, and [exit status](exit-status.md) says how a script can tell
+if it worked.

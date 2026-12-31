@@ -18,3 +18,8 @@ stable = true # a prerelease doesn't change this file
 path = "docs/site/install.mdx"
 text = "version={version}"
 stable = true
+
+[[files]]
+path = "docs/site/use.md"
+text = "Mytool {version}"
+stable = true
