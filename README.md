@@ -46,13 +46,17 @@ You need the version of Blood that [workspace.blood](workspace.blood) names, `cl
 | Command | What it does |
 | --- | --- |
 | `scripts/build` | Builds the program into `build/mytool` |
-| `scripts/check` | Runs every check, except for the one of the documentation, which only CI has |
+| `scripts/check` | Runs every check, except for those of the documentation and the shared rules, which only CI has |
 | `scripts/package` | Packs the program for a release, in `dist/` |
 
 [docs/site](docs/site) has the pages of the documentation. A change to them is on the site after the next release. To
 look at it before, [run the site](https://github.com/hemocyte/hemocyte.github.io#look-at-it) with your copy.
 
 [docs/releasing.md](docs/releasing.md) explains the releases.
+
+All repositories of Hemocyte share the lower part of [AGENTS.md](AGENTS.md) and the skills in `.claude/skills`. They
+come from [hemocyte/.github](https://github.com/hemocyte/.github), so change them there. CI fails if they're changed
+here.
 
 ## License
 
