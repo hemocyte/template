@@ -9,6 +9,8 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 if len(sys.argv) != 3 or not re.fullmatch(r"[a-z][a-z0-9_]*", sys.argv[1]):
     sys.exit(f"{__doc__}\nThe name has only small letters, digits and _, because it's also the name of a package in Blood.")
 name, about = sys.argv[1], sys.argv[2].strip().rstrip(".")
+if re.search(r'["\\\n]', about):
+    sys.exit('The text can\'t have a ", a \\ or a new line, because it\'s also in docs/site/site.toml.')
 files = subprocess.run(["git", "ls-files", "-z", "--cached", "--others", "--exclude-standard"], cwd=ROOT, check=True, capture_output=True, text=True).stdout
 for path in (ROOT / x for x in files.split("\0") if x):
     text = path.read_text()
@@ -19,4 +21,8 @@ for path in (ROOT / x for x in files.split("\0") if x):
         path.write_text(new)
 (ROOT / "packages/mytool").rename(ROOT / "packages" / name)
 pathlib.Path(__file__).unlink()
-print(f"This is {name} now. Run scripts/check, and look through README.md and AGENTS.md.")
+print(f"""This is {name} now. What's left to do:
+- Look through README.md, AGENTS.md and the pages in docs/site.
+- Choose the two colors in docs/site/site.toml, and replace the logo in docs/site/mark.svg.
+- Run scripts/check, commit, and push it.
+- Follow "To add a repository" in https://github.com/hemocyte/.github#settings""")

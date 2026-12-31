@@ -1,0 +1,12 @@
+# How https://hemocyte.github.io/mytool/ looks, and the order of its pages. The README of
+# https://github.com/hemocyte/hemocyte.github.io explains the fields.
+name = "Mytool"
+description = "What the program does."
+
+[colors]
+dark = "#3d4451"
+bright = "#c3cddb"
+
+[[sidebar]]
+label = "Start"
+pages = ["install", "use"]
