@@ -6,7 +6,9 @@
    breaking changes lead to a release, and others wait for the next one.
 3. Merge that pull request when you want to release.
 4. The workflow [release.yml](../.github/workflows/release.yml) makes the tag and a draft release. It builds and
-   tests the program on each platform, adds the archives, `SHA256SUMS` and attestations, and publishes.
+   tests the program on each platform, adds the archives, `SHA256SUMS` and attestations, and publishes. Then it
+   starts the build of [the documentation](https://hemocyte.github.io/mytool/), which shows the pages of the newest
+   release.
 
 Nothing can change in a release after it's published, and nobody can move or delete its tag.
 
@@ -22,9 +24,11 @@ explains. Without one it does nothing.
 - **After the tag exists, and the code is wrong**, delete the draft release and fix it in a pull request. The
   fix gets the next patch version, because the tag has to stay. Don't start the old run again after you deleted
   the draft, and don't start the workflow by hand either. Both make the draft again.
+- **When only the job for the documentation failed**, the release is fine. The site is also built once a day.
 
 ## Where the version is
 
-[birgus.toml](../birgus.toml) names every place, and `scripts/check-version` fails if they disagree. The README keeps
-the last stable version during a prerelease. [Birgus](https://github.com/hemocyte/birgus#install) can also run on your
-own computer, where `birgus preview` shows the next version and every line that would change.
+[birgus.toml](../birgus.toml) names every place, and `scripts/check-version` fails if they disagree. The README and
+the install page keep the last stable version during a prerelease.
+[Birgus](https://github.com/hemocyte/birgus#install) can also run on your own computer, where `birgus preview` shows
+the next version and every line that would change.

@@ -1,0 +1,70 @@
+---
+title: Install
+description: How to download Mytool for Linux or macOS, check the download, or build it yourself.
+---
+
+There are programs for Linux, which run on any distribution, and for Macs with Apple silicon and macOS 15 or
+newer. These commands download one, compare its SHA-256, and put it in `~/.local/bin`:
+
+<Tabs syncKey="platform">
+  <TabItem label="Linux x86-64">
+    ```sh
+    version=0.1.0
+    platform=linux-x64
+    curl -fLO "https://github.com/hemocyte/mytool/releases/download/v$version/mytool-$version-$platform.tar.gz"
+    curl -fLO "https://github.com/hemocyte/mytool/releases/download/v$version/SHA256SUMS"
+    sha256sum --check --ignore-missing SHA256SUMS
+
+    tar -xzf "mytool-$version-$platform.tar.gz"
+    mkdir -p ~/.local/bin
+    install -m 755 "mytool-$version-$platform/mytool" ~/.local/bin/
+    ```
+  </TabItem>
+  <TabItem label="Linux arm64">
+    ```sh
+    version=0.1.0
+    platform=linux-arm64
+    curl -fLO "https://github.com/hemocyte/mytool/releases/download/v$version/mytool-$version-$platform.tar.gz"
+    curl -fLO "https://github.com/hemocyte/mytool/releases/download/v$version/SHA256SUMS"
+    sha256sum --check --ignore-missing SHA256SUMS
+
+    tar -xzf "mytool-$version-$platform.tar.gz"
+    mkdir -p ~/.local/bin
+    install -m 755 "mytool-$version-$platform/mytool" ~/.local/bin/
+    ```
+  </TabItem>
+  <TabItem label="macOS">
+    ```sh
+    version=0.1.0
+    platform=macos-arm64
+    curl -fLO "https://github.com/hemocyte/mytool/releases/download/v$version/mytool-$version-$platform.tar.gz"
+    curl -fLO "https://github.com/hemocyte/mytool/releases/download/v$version/SHA256SUMS"
+    shasum -a 256 --check --ignore-missing SHA256SUMS
+
+    tar -xzf "mytool-$version-$platform.tar.gz"
+    mkdir -p ~/.local/bin
+    install -m 755 "mytool-$version-$platform/mytool" ~/.local/bin/
+    ```
+  </TabItem>
+</Tabs>
+
+That directory has to be in your `PATH`. `mytool --version` then prints the version.
+
+> [!NOTE]
+> The program for macOS isn't notarized. If you download it with a browser, macOS blocks it until you run
+> `xattr -d com.apple.quarantine` on it.
+
+## Check where it was built
+
+A workflow of the repository builds each released program, and signs a statement about that. The
+[GitHub CLI](https://cli.github.com) can check it:
+
+```sh
+gh attestation verify "mytool-$version-$platform.tar.gz" --repo hemocyte/mytool
+```
+
+## Build it yourself
+
+Install `clang` and the version of [Blood](https://blood-lang.org) that
+[workspace.blood](https://github.com/hemocyte/mytool/blob/main/workspace.blood) names. Then run `scripts/build` in
+a clone of [the repository](https://github.com/hemocyte/mytool). It writes `build/mytool`.

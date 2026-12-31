@@ -81,7 +81,7 @@ jobs:
           # The commit of the release. main may have newer ones.
           ref: refs/tags/${{ needs.birgus.outputs.tag }}
           persist-credentials: false
-      - uses: hemocyte/.github/actions/setup-blood@a4e21d9310dcd256d2c93462d1ff80624b07d4cf # v0.1.0
+      - uses: hemocyte/.github/actions/setup-blood@c210ff9d36861f5cbb6e4df541fbd0e14b312b48 # v0.3.0
       - run: scripts/check-version "$TAG"
       # This also builds the program and packs it.
       - run: scripts/check
@@ -126,3 +126,18 @@ jobs:
       # Nothing can change after publishing, so that comes last.
       - run: gh release upload "$TAG" --clobber dist/*
       - run: gh release edit "$TAG" --draft=false --latest="$LATEST"
+
+  # The release is done by now. If this fails, the daily build of the site picks it up.
+  site:
+    name: Update the documentation
+    needs: publish
+    if: vars.SITE_APP_CLIENT_ID != ''
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    # Not in the environment `release`, because the App for releases trusts every job in that.
+    permissions:
+      id-token: write # to log in as the App of the site
+    steps:
+      - uses: hemocyte/.github/actions/update-site@c210ff9d36861f5cbb6e4df541fbd0e14b312b48 # v0.3.0
+        with:
+          client-id: ${{ vars.SITE_APP_CLIENT_ID }}

@@ -17,6 +17,7 @@ Never push to `main`.
 
 - Run `blood guide` for the syntax of Blood, and `blood guide std` for its standard library.
 - `caps` in `package.blood` lists what a package may use. Don't add one that it can do without.
+- [docs/site](docs/site) has the pages for users. Change them together with an option or anything else they describe.
 - Run `scripts/check` before you open a pull request, and give it a title that's a conventional commit. The title
   becomes the commit message and the line in the changelog.
 - Keep the version in all files as it is, and don't write in `CHANGELOG.md`. Birgus changes both.
