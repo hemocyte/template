@@ -19,7 +19,7 @@ Never push to `main`.
 - `caps` in `package.blood` lists what a package may use. Don't add one that it can do without.
 - Run `scripts/check` before you open a pull request, and give it a title that's a conventional commit. The title
   becomes the commit message and the line in the changelog.
-- Keep the version in all files as it is. release-please changes it.
+- Keep the version in all files as it is, and don't write in `CHANGELOG.md`. Birgus changes both.
 - Give actions in workflows as a full commit with the version in a comment. Pass titles, branch names and
   other outside text to shell commands in environment variables.
 - Never write a private email address or a secret in a file. This repository is public.

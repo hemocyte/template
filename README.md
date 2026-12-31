@@ -20,16 +20,12 @@ What the program does.
 There are programs for Linux on x86-64 and arm64, and for Macs with Apple silicon and macOS 15 or newer. Set
 `platform` to `linux-x64`, `linux-arm64` or `macos-arm64`:
 
-<!-- x-release-please-start-version -->
-
 ```sh
 version=0.1.0
 platform=linux-x64
 curl -fLO "https://github.com/hemocyte/mytool/releases/download/v$version/mytool-$version-$platform.tar.gz"
 curl -fLO "https://github.com/hemocyte/mytool/releases/download/v$version/SHA256SUMS"
 ```
-
-<!-- x-release-please-end -->
 
 Check the download, and then unpack it. The second command needs the [GitHub CLI](https://cli.github.com), and
 checks that a workflow of this repository built it:

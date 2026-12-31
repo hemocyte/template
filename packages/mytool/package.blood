@@ -1,7 +1,7 @@
 /// The program.
 Package {
     name: "mytool"
-    version: "0.1.0" // x-release-please-version
+    version: "0.1.0"
     entry: "mytool.main"
     caps: [.Env, .Stdio]
 }
