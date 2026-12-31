@@ -1,7 +1,7 @@
 /// The `mytool` program.
 namespace mytool
 
-priv const VERSION: str = "0.1.0" // x-release-please-version
+priv const VERSION: str = "0.1.0"
 
 priv const HELP: str = "usage: mytool [--version] [--help]\n"
 

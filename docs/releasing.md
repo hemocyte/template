@@ -1,7 +1,7 @@
 # Releases
 
 1. Merge pull requests. Each becomes one commit on `main`, with the title of the pull request as its message.
-2. [release-please](https://github.com/googleapis/release-please) keeps a pull request open with the next
+2. [Birgus](https://github.com/hemocyte/birgus) keeps a pull request open with the next
    version, the changelog, and the version in every file that has one. `feat`, `fix` and `perf` commits and
    breaking changes lead to a release, and others wait for the next one.
 3. Merge that pull request when you want to release.
@@ -20,9 +20,11 @@ explains. Without one it does nothing.
   up to five times.
 - **After the tag exists, and the code is fine**, open the run and choose "Re-run failed jobs".
 - **After the tag exists, and the code is wrong**, delete the draft release and fix it in a pull request. The
-  fix gets the next patch version, because the tag has to stay.
+  fix gets the next patch version, because the tag has to stay. Don't start the old run again after you deleted
+  the draft, and don't start the workflow by hand either. Both make the draft again.
 
 ## Where the version is
 
-`scripts/check-version` looks at every place. release-please finds them by the comment `x-release-please-version`,
-or in the README by the comments around a block. It changes every version number in such a block.
+[birgus.toml](../birgus.toml) names every place, and `scripts/check-version` fails if they disagree. The README keeps
+the last stable version during a prerelease. [Birgus](https://github.com/hemocyte/birgus#install) can also run on your
+own computer, where `birgus preview` shows the next version and every line that would change.
