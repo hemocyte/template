@@ -14,7 +14,7 @@ if re.search(r'["\\\n]', about):
 files = subprocess.run(["git", "ls-files", "-z", "--cached", "--others", "--exclude-standard"], cwd=ROOT, check=True, capture_output=True, text=True).stdout
 for path in (ROOT / x for x in files.split("\0") if x):
     text = path.read_text()
-    # The part of the README that explains the template.
+    # What only counts for the template, in README.md and AGENTS.md.
     new = re.sub(r"(?s)<!-- template -->.*?<!-- /template -->\n+", "", text)
     new = new.replace("What the program does", about).replace("mytool", name).replace("Mytool", name.capitalize())
     if new != text:
@@ -22,7 +22,9 @@ for path in (ROOT / x for x in files.split("\0") if x):
 (ROOT / "packages/mytool").rename(ROOT / "packages" / name)
 pathlib.Path(__file__).unlink()
 print(f"""This is {name} now. What's left to do:
-- Look through README.md, AGENTS.md and the pages in docs/site.
+- Look through README.md and the pages in docs/site.
+- If agents need rules that only count here, put them in AGENTS.md under "## Rules for this repository", above the
+  shared ones.
 - Choose the two colors in docs/site/site.toml, and replace the logo in docs/site/mark.svg.
 - Run scripts/check, commit, and push it.
 - Follow "To add a repository" in https://github.com/hemocyte/.github#settings""")
