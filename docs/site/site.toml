@@ -10,3 +10,7 @@ bright = "#c3cddb"
 [[sidebar]]
 label = "Start"
 pages = ["install", "use"]
+
+[[sidebar]]
+label = "Reference"
+pages = ["options", "exit-status"]
