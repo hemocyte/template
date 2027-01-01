@@ -10,7 +10,7 @@ Read [README.md](README.md) first.
 - After a change, also run `scripts/rename` in a copy of the repository, and then `scripts/check` there.
 
 <!-- /template -->
-<!-- hemocyte shared rules, version 0.4.0. Change them in hemocyte/.github, not here. -->
+<!-- hemocyte shared rules, version 0.5.0. Change them in hemocyte/.github, not here. -->
 ## Rules for every Hemocyte repository
 
 This repository's own rules win over these and over the `hemocyte-` skills, except that nothing allows you to
