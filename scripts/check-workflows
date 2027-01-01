@@ -19,5 +19,5 @@ sed -i 's#uses: \$/#uses: ./#' "$work"/.github/workflows/*.yml
 (cd "$work" && "$root/.tools/bin/actionlint" -shellcheck "$root/.tools/bin/shellcheck" \
   -ignore 'unexpected key "queue" for "concurrency" section')
 .tools/bin/zizmor --quiet --offline --persona pedantic .github
-grep --recursive --files-with-matches --null '^#!/usr/bin/env bash' scripts | xargs -0 .tools/bin/shellcheck
+grep --recursive --files-with-matches --null '^#!/usr/bin/env bash' scripts | xargs -0 .tools/bin/shellcheck docs/site/install.sh
 echo "the workflows and scripts are fine"

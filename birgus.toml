@@ -10,14 +10,9 @@ path = "packages/mytool/main.blood"
 text = 'VERSION: str = "{version}"'
 
 [[files]]
-path = "README.md"
-text = "version={version}"
-stable = true # a prerelease doesn't change this file
-
-[[files]]
 path = "docs/site/install.mdx"
-text = "version={version}"
-stable = true
+text = ["version={version}", "--version {version}"]
+stable = true # a prerelease doesn't change this file
 
 [[files]]
 path = "docs/site/use.md"

@@ -1,0 +1,154 @@
+#!/usr/bin/env python3
+"""Tries docs/site/install.sh, `mytool update` and `mytool update --check` with build/mytool and a made-up release. A
+program called `curl` stands in for the real one, so this needs no network."""
+import hashlib, io, os, pathlib, subprocess, sys, tarfile, tempfile
+
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+BIRGUS = ROOT / "build/mytool"
+INSTALLER = ROOT / "docs/site/install.sh"
+NEWEST, OLDER = "99.0.0", "98.0.0"
+PLATFORMS = ("linux-x64", "linux-arm64", "macos-arm64")
+# Knows the addresses that GitHub has for the releases in $RELEASES, and fails for any other, as curl does.
+CURL = """#!/bin/sh
+output= head= address=
+while [ $# -gt 0 ]; do
+  case $1 in
+    --output) output=$2; shift ;;
+    --head) head=1 ;;
+    https://*) address=$1 ;;
+  esac
+  shift
+done
+at=https://github.com/hemocyte/mytool/releases
+[ -d "$RELEASES" ] || { echo "curl: (6) Could not resolve host: github.com" >&2; exit 6; }
+if [ -n "$head" ] && [ "$address" = "$at/latest" ]; then printf %s "$at/tag/v$(cat "$RELEASES/latest")"; exit; fi
+file=$RELEASES/${address#"$at/download/"}
+[ -f "$file" ] || { echo "curl: (22) The requested URL returned error: 404" >&2; exit 22; }
+if [ -n "$output" ]; then cat "$file" > "$output"; else cat "$file"; fi
+"""
+failed = []
+
+
+def wrong(name, text):
+    failed.append(name)
+    print(f"failed: {name}\n  {text}")
+
+
+def expect(name, got, wanted):
+    if got != wanted:
+        wrong(name, f"wanted: {wanted!r}\n  got:    {got!r}")
+
+
+def has(name, result, status, *texts):
+    """Whether the status is right, and each text is somewhere in the output."""
+    expect(f"{name}: the exit status", result[0], status)
+    for text in texts:
+        if text not in result[1] + result[2]:
+            wrong(name, f"no {text!r} in: {result!r}")
+
+
+def program(version):
+    """Stands for the Mytool of a release."""
+    return f'#!/bin/sh\necho "Mytool {version}"\n'.encode()
+
+
+def release(place, version, content):
+    folder = place / f"v{version}"
+    folder.mkdir(parents=True)
+    sums = ""
+    for platform in PLATFORMS:
+        name = f"mytool-{version}-{platform}"
+        with tarfile.open(folder / f"{name}.tar.gz", "w:gz") as archive:
+            info = tarfile.TarInfo(f"{name}/mytool")
+            info.size, info.mode = len(content), 0o755
+            archive.addfile(info, io.BytesIO(content))
+        sums += f"{hashlib.sha256((folder / f'{name}.tar.gz').read_bytes()).hexdigest()}  {name}.tar.gz\n"
+    (folder / "SHA256SUMS").write_text(sums)
+    (place / "latest").write_text(version)
+
+
+class Place:
+    """A new folder with its own home, releases and `curl`."""
+
+    def __init__(self, here):
+        self.here, self.home, self.releases = here, here / "my home", here / "releases"
+        self.home.mkdir()
+        self.mytool = self.home / ".local/bin/mytool"
+        (here / "tools").mkdir()
+        (here / "tools/curl").write_text(CURL)
+        (here / "tools/curl").chmod(0o755)
+        self.env = {"PATH": f"{here}/tools:/usr/bin:/bin", "HOME": str(self.home), "RELEASES": str(self.releases), "LC_ALL": "C"}
+        release(self.releases, OLDER, program(OLDER))
+        release(self.releases, NEWEST, program(NEWEST))
+
+    def run(self, *command, stdin=b"", **env):
+        done = subprocess.run(command, cwd=self.home, env={**self.env, **env}, input=stdin, capture_output=True, timeout=60)
+        return done.returncode, done.stdout.decode(), done.stderr.decode()
+
+    def install(self, *options, **env):
+        """As in the documentation, where the shell reads the script from a pipe."""
+        return self.run("sh", "-s", "--", *options, stdin=INSTALLER.read_bytes(), **env)
+
+    def break_sums(self, version):
+        sums = self.releases / f"v{version}/SHA256SUMS"
+        sums.write_text("".join(f"{'0' * 64}  {line.split()[1]}\n" for line in sums.read_text().splitlines()))
+
+
+def install(place):
+    bin = place.mytool.parent
+    found = place.install()
+    has("install.sh", found, 0, f"Installed Mytool {NEWEST} as {place.mytool}\n", f'export PATH="{bin}:$PATH"')
+    expect("install.sh: the program", place.mytool.read_bytes(), program(NEWEST))
+    expect("install.sh: its permissions", oct(place.mytool.stat().st_mode & 0o777), "0o755")
+    expect("install.sh: nothing else in the folder", [p.name for p in bin.iterdir()], ["mytool"])
+
+    other = place.home / "with space"
+    found = place.install("--version", f"v{OLDER}", "--to", "with space", PATH=f"{other}:{place.env['PATH']}")
+    expect("install.sh --version --to", found, (0, f"Installed Mytool {OLDER} as {other}/mytool\n", ""))
+    expect("install.sh --version: the program", (other / "mytool").read_bytes(), program(OLDER))
+
+    has("install.sh with a version that isn't there", place.install("--version", "1.2.3"), 1, "couldn't get Mytool 1.2.3")
+    has("install.sh with a wrong version", place.install("--version", "../x"), 1, "isn't a version")
+    has("install.sh with a wrong option", place.install("--nonsense"), 1, "there's no option --nonsense")
+    has("install.sh without the network", place.install(RELEASES="/nowhere"), 1, "couldn't ask GitHub")
+    place.break_sums(OLDER)
+    has("install.sh with a wrong checksum", place.install("--version", OLDER), 1, "is wrong, so nothing was installed")
+    expect("install.sh: the program after all that", place.mytool.read_bytes(), program(NEWEST))
+
+    # Only a part of it, as after a lost connection.
+    script = INSTALLER.read_bytes()
+    place.mytool.unlink()
+    for part in range(1, 10):
+        place.run("sh", stdin=script[: len(script) * part // 10])
+    expect("install.sh after a lost connection", list(bin.iterdir()), [])
+
+
+def update(place):
+    own, mytool = BIRGUS.read_bytes(), place.mytool
+    mytool.parent.mkdir(parents=True)
+    mytool.write_bytes(own)
+    mytool.chmod(0o700)
+    current = place.run(mytool, "--version")[1].split()[1]
+    expect("update --check", place.run(mytool, "update", "--check"), (1, f"Mytool {NEWEST} is available. You have {current}.\n", ""))
+    has("another word after update", place.run(mytool, "update", "--nonsense"), 2, "usage: mytool")
+    for command in ("update", "--check"), ("update",):
+        has(f"{' '.join(command)} without the network", place.run(mytool, *command, RELEASES="/nowhere"), 2, "mytool: Couldn't get it from GitHub.")
+    place.break_sums(NEWEST)
+    has("update with a wrong checksum", place.run(mytool, "update"), 2, "Nothing has changed.")
+    (place.releases / "latest").write_text(current)
+    for command in ("update", "--check"), ("update",):
+        expect(f"{' '.join(command)} with the newest version", place.run(mytool, *command), (0, f"Mytool {current} is the newest version.\n", ""))
+    expect("update: the program after all that", mytool.read_bytes() == own, True)
+
+    release(place.releases, "99.0.1", program("99.0.1"))
+    expect("update", place.run(mytool, "update"), (0, f"Updated Mytool from {current} to 99.0.1.\n", ""))
+    expect("update: the new program", mytool.read_bytes(), program("99.0.1"))
+    expect("update: its permissions", oct(mytool.stat().st_mode & 0o777), "0o700")
+    expect("update: nothing else in the folder", [p.name for p in mytool.parent.iterdir()], ["mytool"])
+
+
+for test in install, update:
+    with tempfile.TemporaryDirectory(prefix="mytool-") as name:
+        test(Place(pathlib.Path(name).resolve()))
+print(f"{len(failed)} parts of installing and updating are wrong" if failed else "installing and updating works")
+sys.exit(1 if failed else 0)

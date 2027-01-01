@@ -3,7 +3,7 @@ namespace mytool
 
 priv const VERSION: str = "0.1.0"
 
-priv const HELP: str = "usage: mytool [--version] [--help]\n"
+priv const HELP: str = "usage: mytool [--version] [--help]\n       mytool update [--check]\n"
 
 /// What to print, and whether it's for a mistake in the command line.
 @derive(Eq, Show)
@@ -14,6 +14,7 @@ priv struct Answer {
 
 pub fn main() -> u8 fails { std.sys.IoError } {
     provide { std.sys.Host } {
+        if update.requested(std.os.args()) is .Some(request) { return update_mytool(request)? }
         let said = answer(std.os.args())
         if said.mistake {
             std.sys.Stdio.write_err_bytes(said.text)?
@@ -22,6 +23,17 @@ pub fn main() -> u8 fails { std.sys.IoError } {
         std.sys.Stdio.write_out(said.text)?
         0
     }
+}
+
+priv fn update_mytool(request: update.Request) -> u8
+    needs { std.sys.Fs, std.sys.Process, std.sys.Stdio }
+    fails { std.sys.IoError }
+{
+    let program = update.Program { name: "Mytool", command: "mytool", repository: "hemocyte/mytool", version: VERSION }
+    let said = update.answer(program, request)
+    std.sys.Stdio.write_err_bytes(said.problem)?
+    std.sys.Stdio.write_out(said.text)?
+    said.status
 }
 
 priv fn answer(args: Vec<str>) -> Answer {

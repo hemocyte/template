@@ -28,7 +28,7 @@ explains. Without one it does nothing.
 
 ## Where the version is
 
-[birgus.toml](../birgus.toml) names every place, and `scripts/check-version` fails if they disagree. The README and
-the install page keep the last stable version during a prerelease.
+[birgus.toml](../birgus.toml) names every place, and `scripts/check-version` fails if they disagree. The install
+page and `use.md` keep the last stable version during a prerelease.
 [Birgus](https://github.com/hemocyte/birgus#install) can also run on your own computer, where `birgus preview` shows
 the next version and every line that would change.

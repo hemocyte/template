@@ -3,5 +3,12 @@ Package {
     name: "mytool"
     version: "0.1.0"
     entry: "mytool.main"
-    caps: [.Env, .Stdio]
+    caps: [.Env, .Fs, .Process, .Stdio]
+    deps: [
+        Dep {
+            name: "update"
+            source: .Git { url: "https://github.com/hemocyte/plasma.git", tag: "update-v0.2.0", path: "packages/update" }
+            caps: [.Fs, .Process]
+        }
+    ]
 }

@@ -1,72 +1,62 @@
 ---
 title: Install
-description: How to download Mytool for Linux or macOS, check the download, or build it yourself.
+description: How to install Mytool on Linux or macOS, update it, check where it was built, or build it yourself.
 ---
 
-There are programs for Linux, which run on any distribution, and for Macs with Apple silicon and macOS 15 or
-newer. These commands download one, compare its SHA-256, and put it in `~/.local/bin`:
+```sh
+curl -fsSL https://hemocyte.github.io/mytool/install.sh | sh
+```
 
-<Tabs syncKey="platform">
-  <TabItem label="Linux x86-64">
-    ```sh
-    version=0.1.0
-    platform=linux-x64
-    curl -fLO "https://github.com/hemocyte/mytool/releases/download/v$version/mytool-$version-$platform.tar.gz"
-    curl -fLO "https://github.com/hemocyte/mytool/releases/download/v$version/SHA256SUMS"
-    sha256sum --check --ignore-missing SHA256SUMS
+This downloads the newest version for your system, compares its SHA-256, and puts the program in
+`~/.local/bin`. It changes nothing else, and never uses `sudo`. If that folder isn't in your `PATH`, it prints
+the line that adds it. `mytool --version` then prints the version.
 
-    tar -xzf "mytool-$version-$platform.tar.gz"
-    mkdir -p ~/.local/bin
-    install -m 755 "mytool-$version-$platform/mytool" ~/.local/bin/
-    ```
-  </TabItem>
-  <TabItem label="Linux arm64">
-    ```sh
-    version=0.1.0
-    platform=linux-arm64
-    curl -fLO "https://github.com/hemocyte/mytool/releases/download/v$version/mytool-$version-$platform.tar.gz"
-    curl -fLO "https://github.com/hemocyte/mytool/releases/download/v$version/SHA256SUMS"
-    sha256sum --check --ignore-missing SHA256SUMS
+There are programs for Linux on x86-64 and arm64, which run on any distribution, and for Macs with Apple
+silicon and macOS 15 or newer. You need `curl`.
 
-    tar -xzf "mytool-$version-$platform.tar.gz"
-    mkdir -p ~/.local/bin
-    install -m 755 "mytool-$version-$platform/mytool" ~/.local/bin/
-    ```
-  </TabItem>
-  <TabItem label="macOS">
-    ```sh
-    version=0.1.0
-    platform=macos-arm64
-    curl -fLO "https://github.com/hemocyte/mytool/releases/download/v$version/mytool-$version-$platform.tar.gz"
-    curl -fLO "https://github.com/hemocyte/mytool/releases/download/v$version/SHA256SUMS"
-    shasum -a 256 --check --ignore-missing SHA256SUMS
+## Another version or folder
 
-    tar -xzf "mytool-$version-$platform.tar.gz"
-    mkdir -p ~/.local/bin
-    install -m 755 "mytool-$version-$platform/mytool" ~/.local/bin/
-    ```
-  </TabItem>
-</Tabs>
+The [script](https://hemocyte.github.io/mytool/install.sh) has two options, which go after `sh -s --`:
 
-That directory has to be in your `PATH`. `mytool --version` then prints the version.
+```sh
+curl -fsSL https://hemocyte.github.io/mytool/install.sh | sh -s -- --version 0.1.0 --to ~/bin
+```
 
-> [!NOTE]
-> The program for macOS isn't notarized. If you download it with a browser, macOS blocks it until you run
-> `xattr -d com.apple.quarantine` on it.
+| Option | What it does |
+| --- | --- |
+| `--version VERSION` | Installs this version instead of the newest one |
+| `--to FOLDER` | Puts the program in this folder |
+
+## Update it
+
+```sh
+mytool update
+```
+
+This gets the newest version, compares its SHA-256, and replaces the program that you started, in whichever
+folder that is. If you can't change files in that folder, it says so and changes nothing. `mytool update --check`
+only says whether there's a newer version. [Exit status](exit-status.md) explains how a script can use that.
+
+The [changelog](https://github.com/hemocyte/mytool/blob/main/CHANGELOG.md) says what's new in each version.
 
 ## Check where it was built
 
 A workflow of the repository builds each released program, and signs a statement about that. The
-[GitHub CLI](https://cli.github.com) can check it:
+[GitHub CLI](https://cli.github.com) can check it for a download. The last command compares the program in
+the download with the one that you installed:
 
 ```sh
-gh attestation verify "mytool-$version-$platform.tar.gz" --repo hemocyte/mytool
+version=0.1.0
+platform=linux-x64 # or linux-arm64 or macos-arm64
+name=mytool-$version-$platform
+gh release download "v$version" --repo hemocyte/mytool --pattern "$name.tar.gz"
+gh attestation verify "$name.tar.gz" --repo hemocyte/mytool
+tar -xzOf "$name.tar.gz" "$name/mytool" | cmp - ~/.local/bin/mytool
 ```
 
-## Update it
-
-Run the commands above again. They have the newest version, and replace the program. The
-[changelog](https://github.com/hemocyte/mytool/blob/main/CHANGELOG.md) says what's new in it.
+> [!NOTE]
+> The program for macOS isn't notarized. If you download it with a browser, macOS blocks it until you run
+> `xattr -d com.apple.quarantine` on it.
 
 ## Remove it
 
