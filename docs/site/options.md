@@ -9,3 +9,5 @@ Give Mytool one of these:
 | --- | --- |
 | `--help` | Shows the options |
 | `--version` | Prints the version |
+| `update` | Replaces the program with the [newest version](install.mdx#update-it) |
+| `update --check` | Only says whether there's a newer version |
